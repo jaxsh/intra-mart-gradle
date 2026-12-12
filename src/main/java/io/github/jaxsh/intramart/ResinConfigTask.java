@@ -22,7 +22,7 @@ import org.gradle.work.DisableCachingByDefault;
  * 从 resin.home/conf 生成本工程用的 Resin 配置（resin.home 只读，不改）：
  * <ul>
  * <li>resin.xml：${__DIR__} 换成绝对路径（IDE 的 Resin 集成会把 resin.xml 复制到别处启动），缺省 web-app 换成上下文路径（缺省 /imart）→ 本工程的 WAR 目录；</li>
- * <li>resin.xml 的 &lt;cluster id="app"&gt; 下定义 jdbc/default：本机的数据源只在这里（WAR 里不带；内容同 Juggling 样例工程 resin-web.xml 里的 database 段）；</li>
+ * <li>resin.xml 的 intra-mart &lt;web-app&gt; 里定义 jdbc/default：本机的数据源只在这里（WAR 里不带；内容同 Juggling 样例工程 resin-web.xml 里的 database 段）；</li>
  * <li>cluster-default.xml・health.xml：webapp-jars 与 doc 指 resin.home（resin.root 改在工程里了）；</li>
  * <li>resin.properties：HTTP 端口、-Dim.storage.dir（WAR 的 storage-config.xml 写的是 ${im.storage.dir}）、追加 JVM 参数、imart_webapp。</li>
  * </ul>
@@ -86,13 +86,9 @@ public abstract class ResinConfigTask extends DefaultTask {
         if (!root.find()) {
             throw new IOException(src.resolve("resin.xml") + " has no default <web-app id=\"/\" root-directory=\"webapps/ROOT\"/> to replace with the intra-mart web app");
         }
-        resinXml = resinXml.substring(0, root.start()) + "<web-app id=\"" + getContextPath().get() + "\" root-directory=\"${imart_webapp}\"/>"
-                + resinXml.substring(root.end());
-        final Matcher cluster = Pattern.compile("<cluster\\s+id=\"app\"\\s*>").matcher(resinXml);
-        if (!cluster.find()) {
-            throw new IOException(src.resolve("resin.xml") + " has no <cluster id=\"app\"> to put jdbc/default in");
-        }
-        resinXml = resinXml.substring(0, cluster.end()) + datasourceXml() + resinXml.substring(cluster.end());
+        // jdbc/default 放在 web-app 里面：平台只列 web-app 作用域的数据源（テナント環境セットアップ的リソース参照名・ベクトルデータベース接続情報）
+        resinXml = resinXml.substring(0, root.start()) + "<web-app id=\"" + getContextPath().get() + "\" root-directory=\"${imart_webapp}\">"
+                + datasourceXml() + "    </web-app>" + resinXml.substring(root.end());
         write(dst.resolve("resin.xml"), resinXml);
 
         for (final String f : List.of("cluster-default.xml", "health.xml", "app-default.xml")) {

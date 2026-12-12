@@ -60,7 +60,7 @@ intraMart.resin.home=/opt/resin-pro-4.0.67
 - 工程里不放展开的平台：imm 与编译用 jar 在 `~/.gradle/caches/intra-mart/{repository,jars}`（多个工程共用）；WAR 目录 `build/intra-mart/webapp` 只在平台变了时从 imm 整个展开，平时只叠加本工程改了的文件。工程里没有运行时目录：本机 Resin 的配置・日志・运行数据在 `~/.intra-mart/resin/<工程名>-<哈希>/`（Resin 本体不改），`intraMart.runtimeDir` 可改。storage（租户的业务数据）也不在工程里：缺省 `~/.intra-mart/storage/<库名>`（库名取自 datasource.url），`intraMart.storageDir` 可改。
 - 职责分开：①构建（`imSetup`・`build`）出的 WAR 与环境无关，不带数据库与 storage 路径；②本机部署（`imResinConfig`・`imStart`…）把本机的数据库・storage 写进它生成的 Resin 配置。本机设定 `intraMart.*` 是普通的 Gradle 属性，照 Gradle 的优先顺序：`-P` ＞ 环境变量 `ORG_GRADLE_PROJECT_…` ＞ `~/.gradle/gradle.properties` ＞ 工程的 `gradle.properties`；`build.gradle` 的 `intraMart { }` 里直接写的最优先。
 
-- 部署到别的 Resin：WAR 里不带数据库与 storage 路径，那台 Resin 的 `resin.xml` 在 `<cluster id="app">` 下定义 `jdbc/default`，`resin.properties` 的 `jvm_args` 加 `-Dim.storage.dir=<绝对路径，无空格>`。本机 `imStart` 生成的 `~/.intra-mart/resin/<工程名>-<哈希>/conf/` 就是现成的样例。
+- 部署到别的 Resin：WAR 里不带数据库与 storage 路径，那台 Resin 的 `resin.xml` 在 intra-mart 的 `<web-app>` 里定义 `jdbc/default`（写在 `<cluster>` 层能连库，但テナント環境セットアップ列不出这个数据源），`resin.properties` 的 `jvm_args` 加 `-Dim.storage.dir=<绝对路径，无空格>`。本机 `imStart` 生成的 `~/.intra-mart/resin/<工程名>-<哈希>/conf/` 就是现成的样例。
 - 数据库等中间件放容器：插件不管 Docker，应用工程自己放一份 `compose.yaml`（PostgreSQL・mailpit 用公开镜像；Solr・Cassandra 照官方 [docker-stacks](https://github.com/accelplatform/docker-stacks) 的 Dockerfile 自建，压缩包来自 intra-mart ライセンスポータル），然后 `intraMart.datasource.url` 指容器的端口，Solr・Cassandra 的 `solr-config.xml`・`cassandra-config.xml` 放 `src/main/conf`，相应模块用 `include(…)` 从缺省排除里拿回来。Resin 用本机的，官方栈里的 Resin・httpd・juggling-build-war 不需要。
 
 ## 调试・热部署
